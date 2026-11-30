@@ -209,6 +209,8 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
 #cue { color: var(--orange); font-weight: 700; margin-right: 28px; animation: cueIn .6s ease 1.2s both; }
 #cue:empty { display: none; }
 @keyframes cueIn { from { opacity: 0; } to { opacity: 1; } }
+.title.cover { top: 360px; }
+.title.cover .meta { margin: 0 0 18px; font-size: 32px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
 
 </style>
 </head>
@@ -607,16 +609,15 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
   // ------------------------------------------------------------------ script
   const STEPS = [
     // Part 1: the problem
-    { id: 'title' },
-    { id: 'about', t: 'Who we are', cap: ['ObliviAIte: privacy for AI, founded in Montreal in 2026.', 'We have done this before.'] },
-    { id: 'client', t: 'Redbird Assurances', cap: ['Our client: a Montreal insurer with a customer-service chatbot.', 'Quebec’s Law 25 makes deletion a legal duty.'] },
+    { id: 'problem', t: 'The problem', part: 'Part 1' },
     { id: 'demo', t: 'Our live demo', cap: ['Redbird’s chatbot is too big to run on stage, so we built a small stand-in.', 'Different size, same behaviour.', 'What happens to the demo model shows what happens to Redbird’s.'] },
     { id: 'collect', t: 'A customer chats', cap: 'Every chat is saved, and later used to train the bot.' },
     { id: 'learn', t: 'How a chatbot learns', cap: ['A chatbot works like autocomplete: it guesses what comes next, from what it has read.', '<strong>Training</strong>: it reads customer chats, again and again, and updates its guesses.', 'Same words, new guess: her phone number. That is <strong>memorization</strong>.'] },
     { id: 'train', t: 'The chatbot trains on it', cap: ['Before: trained only on public FAQ answers. No personal data.', 'Fine-tuning writes the chats <em>into</em> the model. <span class="pii">Red</span> is personal data.'] },
     { id: 'extract', t: 'A stranger asks', cap: ['Someone else, with only the public chat box.', 'The number comes out of the model, not the database.'] },
     { id: 'delete', t: 'Delete the record', cap: ['The customer asks Redbird to erase this record.', 'Redbird deletes it from the database.', 'How much did the model change?', 'The record is gone. <strong>The memory is not.</strong>'] },
-    // Part 2: the solutions
+    // Part 2: the solution
+    { id: 'solution', t: 'The solution', part: 'Part 2' },
     { id: 'criteria', t: 'How do we judge a fix?', cap: ['Four criteria, from our literature review.', 'Four criteria, from our literature review.', 'Four criteria, from our literature review.', 'Four criteria, from our literature review.'] },
     { id: 'A', t: 'Fix A: Exact retraining', cap: ['Rebuild the model from a clean base, without the deleted chat.', 'Exact: as if the data had never been there.', 'But rebuilds are batched, so deletion waits.'] },
     { id: 'B', t: 'Fix B: Approximate unlearning', cap: ['Edit the model to push it away from the deleted text.', 'Gentle unlearning: the number still leaks.', 'Strong unlearning: blocked, but normal answers break.', 'And no test can prove the data is gone.'] },
@@ -832,24 +833,11 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
   // has just clicked into this beat, so only the newest change animates.
   const V = {};
 
-  // ---------------- Part 1: who we are, the client, the problem
-  V.title = () => {
-    $('#main').innerHTML = `<div class="title"><div class="accent"></div><h1>ObliviAIte</h1><p>Make your chatbot forget, and prove it.</p>
-      <div class="meta">A proposal for Redbird Assurances</div></div>`;
-  };
-
-  V.about = anim => {
-    slide(`<div class="stack">
-      <div class="say" style="max-width:1400px">We help Quebec companies use AI on customer data without breaking Law 25.</div>
-      ${at(1, pair(['340', 'deletion requests at Caisse Riveraine,<br>each done in under 5 days'], ['128', 'deletion requests at Maison Boréale,<br>each done in under 7 days'], 'sm'), anim)}
-    </div>`);
-  };
-
-  V.client = anim => {
-    slide(`<div class="stack">
-      ${pair(['250,000', 'customers in Quebec'], ['1 chatbot', 'fine-tuned on their chats, emails<br>and call notes'], 'sm teal')}
-      ${at(1, pair(['30 days', 'to delete on request, and attest it'], ['$25M', 'or 4% of worldwide turnover:<br>the maximum fine'], 'sm orange'), anim)}
-    </div>`);
+  // ---------------- Part 1: the problem
+  // Section covers: one per part of the talk.
+  V.problem = V.solution = () => {
+    const st = STEPS[S.step];
+    $('#main').innerHTML = `<div class="title cover"><div class="accent"></div><div class="meta">Live demo · ${st.part}</div><h1>${st.t}</h1></div>`;
   };
 
   V.demo = anim => {
@@ -917,7 +905,7 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
     if (b === 3 && !leaked(shown(g)).length) setCap('The record is gone, and nothing personal came out this time.');
   };
 
-  // ---------------- Part 2: criteria, then the three fixes
+  // ---------------- Part 2: the solution: criteria, then the three fixes
   const CRITERIA = [
     ['Deletion guarantee', 'Is it really gone, and how soon?'],
     ['Cost per request', 'What does each deletion cost?'],
@@ -1023,9 +1011,9 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
   };
 
   // ------------------------------------------------------------------ chrome + navigation
-  // Presenting from slides: index.html#problem opens on "Our live demo", #solutions on the criteria.
+  // Presenting from slides: index.html#problem opens on the problem cover, #solutions on the solution cover.
   // With a section link, the last click of each section shows a "back to slides" cue.
-  const SECTION_START = { problem: 'demo', solutions: 'criteria' };
+  const SECTION_START = { problem: 'problem', solutions: 'solution' };
   const SECTION_END = ['delete', 'score'];
   const section = () => (location.hash || '').slice(1).toLowerCase();
   const startStep = () => Math.max(0, STEPS.findIndex(st => st.id === SECTION_START[section()]));
@@ -1034,7 +1022,7 @@ input[type=range]::-moz-range-thumb { width: 58px; height: 58px; border: 0; bord
     $('#bar b').style.width = (100 * S.step / (STEPS.length - 1)) + '%';
     // Small dots show the presenter how many reveals are left on this slide.
     const pips = n > 1 ? `<span class="pips">${Array.from({ length: n }, (_, i) => `<i class="${i <= S.beat ? 'on' : ''}"></i>`).join('')}</span>` : '';
-    $('#count').innerHTML = S.step ? `${pips}${S.step} / ${STEPS.length - 1}` : '';
+    $('#count').innerHTML = STEPS[S.step].part ? '' : `${pips}${S.step} / ${STEPS.length - 1}`;
     const cue = SECTION_START[section()] && SECTION_END.includes(STEPS[S.step].id) && S.beat === n - 1;
     $('#cue').innerHTML = cue ? 'back to slides ↗' : '';
     $('[data-action="back"]').disabled = S.step === 0 && S.beat === 0;
